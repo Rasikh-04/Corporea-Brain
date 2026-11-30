@@ -47,7 +47,14 @@ __all__ = [
     "gltf_to_ras",
     "write_glb",
     "read_glb",
+    "read_glb_blobs",
+    "BLOBS_EXTRAS_KEY",
 ]
+
+# Where ``write_glb`` records the buffer view index of each named raw blob. A blob is a
+# buffer view no accessor points at, which glTF 2.0 permits; generic viewers skip it, and
+# our viewer reads the display volume out of it.
+BLOBS_EXTRAS_KEY: Final[str] = "corporea_blobs"
 
 RAS_MM_TO_GLTF: Final[np.ndarray] = (
     np.array(
@@ -70,6 +77,7 @@ _CHUNK_JSON: Final[int] = 0x4E4F534A  # "JSON"
 _CHUNK_BIN: Final[int] = 0x004E4942  # "BIN\0"
 _FLOAT: Final[int] = 5126
 _UINT32: Final[int] = 5125
+_UBYTE: Final[int] = 5121
 _ARRAY_BUFFER: Final[int] = 34962
 _ELEMENT_ARRAY_BUFFER: Final[int] = 34963
 
@@ -85,6 +93,10 @@ class GltfMesh:
     The frame conversion happens inside ``write_glb`` and ``read_glb`` and nowhere else, so
     callers only ever see patient millimetres. ``rgba`` components are in [0, 1]; alpha
     below 1 is written with ``alphaMode: BLEND``.
+
+    ``vertex_shade``, when given, is one value in [0, 1] per vertex, written as ``COLOR_0``
+    (grey, normalised bytes). glTF multiplies ``COLOR_0`` into the base colour, so any viewer
+    shows the same shading: darker in creases, the material colour on open surface.
     """
 
     name: str
@@ -92,6 +104,7 @@ class GltfMesh:
     faces: np.ndarray  # (m, 3) int, counter-clockwise seen from outside
     rgba: tuple[float, float, float, float]
     extras: dict[str, Any] | None = None
+    vertex_shade: np.ndarray | None = None
 
 
 def ras_to_gltf(points_ras_mm: np.ndarray) -> np.ndarray:
@@ -104,10 +117,21 @@ def gltf_to_ras(points_gltf: np.ndarray) -> np.ndarray:
     return np.asarray(points_gltf, dtype=np.float64) @ GLTF_TO_RAS_MM.T
 
 
-def write_glb(meshes: list[GltfMesh], asset_extras: dict[str, Any] | None = None) -> bytes:
-    """Serialise ``meshes`` to GLB bytes. Each mesh becomes one named node."""
+def write_glb(
+    meshes: list[GltfMesh],
+    asset_extras: dict[str, Any] | None = None,
+    blobs: dict[str, bytes] | None = None,
+) -> bytes:
+    """Serialise ``meshes`` to GLB bytes. Each mesh becomes one named node.
+
+    ``blobs`` are raw byte strings stored as buffer views with no accessor, each starting on a
+    16-byte boundary so a reader can view them as any typed array. Their indices are recorded
+    under ``asset.extras[BLOBS_EXTRAS_KEY]``.
+    """
     if not meshes:
         raise GltfError("refusing to write a GLB with no meshes in it")
+    if asset_extras and BLOBS_EXTRAS_KEY in asset_extras:
+        raise GltfError(f"asset extras may not set {BLOBS_EXTRAS_KEY!r}; pass blobs instead")
 
     binary = bytearray()
     buffer_views: list[dict[str, Any]] = []
@@ -162,6 +186,24 @@ def write_glb(meshes: list[GltfMesh], asset_extras: dict[str, Any] | None = None
             }
         )
 
+        attributes = {"POSITION": position_accessor, "NORMAL": position_accessor + 1}
+        if mesh.vertex_shade is not None:
+            shade = np.asarray(mesh.vertex_shade, dtype=np.float64).reshape(-1)
+            if shade.shape[0] != positions.shape[0] or not np.all((shade >= 0) & (shade <= 1)):
+                raise GltfError(f"mesh {mesh.name!r}: vertex_shade must be one [0, 1] per vertex")
+            grey = np.rint(shade * 255).astype(np.uint8)
+            rgba_bytes = np.column_stack([grey, grey, grey, np.full_like(grey, 255)])
+            attributes["COLOR_0"] = len(accessors)
+            accessors.append(
+                {
+                    "bufferView": add_view(rgba_bytes.tobytes(), _ARRAY_BUFFER),
+                    "componentType": _UBYTE,
+                    "normalized": True,
+                    "count": int(rgba_bytes.shape[0]),
+                    "type": "VEC4",
+                }
+            )
+
         red, green, blue, alpha = (float(c) for c in mesh.rgba)
         materials.append(
             {
@@ -180,10 +222,7 @@ def write_glb(meshes: list[GltfMesh], asset_extras: dict[str, Any] | None = None
                 "name": mesh.name,
                 "primitives": [
                     {
-                        "attributes": {
-                            "POSITION": position_accessor,
-                            "NORMAL": position_accessor + 1,
-                        },
+                        "attributes": attributes,
                         "indices": position_accessor + 2,
                         "material": len(materials) - 1,
                         "mode": 4,
@@ -196,8 +235,20 @@ def write_glb(meshes: list[GltfMesh], asset_extras: dict[str, Any] | None = None
             node["extras"] = mesh.extras
         nodes.append(node)
 
+    blob_views: dict[str, int] = {}
+    for name, payload in (blobs or {}).items():
+        while len(binary) % 16:
+            binary.append(0)
+        buffer_views.append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(payload)})
+        binary.extend(payload)
+        blob_views[name] = len(buffer_views) - 1
+
     while len(binary) % 4:
         binary.append(0)
+
+    extras = dict(asset_extras or {})
+    if blob_views:
+        extras[BLOBS_EXTRAS_KEY] = blob_views
 
     document: dict[str, Any] = {
         "asset": {"version": "2.0", "generator": "corporea_pipeline.gltf"},
@@ -210,8 +261,8 @@ def write_glb(meshes: list[GltfMesh], asset_extras: dict[str, Any] | None = None
         "bufferViews": buffer_views,
         "buffers": [{"byteLength": len(binary)}],
     }
-    if asset_extras:
-        document["asset"]["extras"] = asset_extras
+    if extras:
+        document["asset"]["extras"] = extras
 
     json_bytes = json.dumps(document, separators=(",", ":")).encode("utf-8")
     json_bytes += b" " * (-len(json_bytes) % 4)
@@ -230,21 +281,7 @@ def read_glb(data: bytes) -> tuple[list[GltfMesh], dict[str, Any]]:
     not supported, because ``write_glb`` never writes one: a node that carries one was not
     written here, and silently ignoring it would misplace the mesh.
     """
-    if len(data) < 20:
-        raise GltfError("too short to be a GLB")
-    magic, version, total = struct.unpack_from("<III", data, 0)
-    if magic != _MAGIC or version != _VERSION or total != len(data):
-        raise GltfError("not a glTF 2.0 binary, or the length header disagrees with the file")
-
-    json_length, json_type = struct.unpack_from("<II", data, 12)
-    if json_type != _CHUNK_JSON:
-        raise GltfError("first chunk is not JSON")
-    document = json.loads(data[20 : 20 + json_length].decode("utf-8"))
-    bin_offset = 20 + json_length
-    bin_length, bin_type = struct.unpack_from("<II", data, bin_offset)
-    if bin_type != _CHUNK_BIN:
-        raise GltfError("second chunk is not BIN")
-    binary = data[bin_offset + 8 : bin_offset + 8 + bin_length]
+    document, binary = _split_glb(data)
 
     def accessor_array(index: int, dtype: type, width: int) -> np.ndarray:
         accessor = document["accessors"][index]
@@ -274,6 +311,36 @@ def read_glb(data: bytes) -> tuple[list[GltfMesh], dict[str, Any]]:
             )
         )
     return meshes, document["asset"].get("extras", {})
+
+
+def read_glb_blobs(data: bytes) -> dict[str, bytes]:
+    """The raw blobs ``write_glb`` stored, by name. Empty when the file carries none."""
+    document, binary = _split_glb(data)
+    names = document["asset"].get("extras", {}).get(BLOBS_EXTRAS_KEY, {})
+    out: dict[str, bytes] = {}
+    for name, index in names.items():
+        view = document["bufferViews"][index]
+        start = view.get("byteOffset", 0)
+        out[name] = bytes(binary[start : start + view["byteLength"]])
+    return out
+
+
+def _split_glb(data: bytes) -> tuple[dict[str, Any], bytes]:
+    if len(data) < 20:
+        raise GltfError("too short to be a GLB")
+    magic, version, total = struct.unpack_from("<III", data, 0)
+    if magic != _MAGIC or version != _VERSION or total != len(data):
+        raise GltfError("not a glTF 2.0 binary, or the length header disagrees with the file")
+
+    json_length, json_type = struct.unpack_from("<II", data, 12)
+    if json_type != _CHUNK_JSON:
+        raise GltfError("first chunk is not JSON")
+    document: dict[str, Any] = json.loads(data[20 : 20 + json_length].decode("utf-8"))
+    bin_offset = 20 + json_length
+    bin_length, bin_type = struct.unpack_from("<II", data, bin_offset)
+    if bin_type != _CHUNK_BIN:
+        raise GltfError("second chunk is not BIN")
+    return document, data[bin_offset + 8 : bin_offset + 8 + bin_length]
 
 
 def _validate_mesh(
