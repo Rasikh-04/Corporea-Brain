@@ -27,6 +27,16 @@
 *.tck
 *.vtp
 *.vtk
+# Surface models. A mesh built from a patient's scan is patient-derived, and a head-surface
+# mesh reconstructs a face. Step 1 exports GLB; the others are the formats the Step 1 guide
+# lists as alternatives. An atlas asset that must be committed gets an explicit exception.
+*.glb
+*.gltf
+*.ply
+*.stl
+*.obj
+# The R5 printable parts (stylus, pivot block, phantom head) are designed objects, not scans.
+!hardware/**/*.stl
 
 # Conventional locations for downloaded datasets and case working directories.
 data/

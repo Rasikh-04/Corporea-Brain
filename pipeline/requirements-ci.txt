@@ -25,6 +25,13 @@ nibabel==5.4.2
 numpy==2.3.5
 scipy==1.15.3
 PyYAML==6.0.3
+# Marching cubes for Step 1 stage 5 (pipeline/corporea_pipeline/mesh.py). Already in the
+# lock as a dependency of the segmentation stack, so this adds no new resolution.
+scikit-image==0.26.0
+# Stage 0 ingest (pipeline/corporea_pipeline/ingest.py): DICOM headers and series reading.
+# Both are direct dependencies in requirements.txt and pinned identically in the lock.
+pydicom==3.0.2
+SimpleITK==2.5.6
 
 # --- Test, lint and type-check ------------------------------------------------
 pytest==9.1.1
