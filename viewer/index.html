@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corporea case viewer</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-brain" viewBox="0 0 48 48">
+        <path d="M18 8c-4 0-7 3-7 6-3 1-5 4-5 7 0 2 1 4 2 5-1 2-1 5 1 7 1 3 4 5 7 5 1 2 3 3 6 3V8h-4zM30 8c4 0 7 3 7 6 3 1 5 4 5 7 0 2-1 4-2 5 1 2 1 5-1 7-1 3-4 5-7 5-1 2-3 3-6 3V8h4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M22 16c-2 0-4 1-4 3M26 16c2 0 4 1 4 3M22 28c-3 0-5 2-5 4M26 28c3 0 5 2 5 4M11 21c2 0 4 1 5 3M37 21c-2 0-4 1-5 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M4 10h16M4 14h16" stroke="currentColor" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="i-cog" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="i-cube" viewBox="0 0 24 24">
+        <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zM4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24">
+        <path d="M12 4 2.5 20h19L12 4zM12 10v5M12 17.5v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark"><use href="#i-brain"/></svg>
+      <strong>Corporea</strong>
+      <span id="case-id" class="muted"></span>
+      <span id="modality" class="chip" hidden></span>
+    </div>
+    <div class="mode" role="group" aria-label="View mode">
+      <button id="mode-model" class="active" aria-pressed="true" disabled>3D model</button>
+      <button id="mode-scan" aria-pressed="false" disabled>Scan view</button>
+    </div>
+    <div class="actions">
+      <button id="open-btn">Open case</button>
+      <button id="about-btn" disabled>About this case</button>
+    </div>
+  </header>
+  <div class="contextbar" role="note">
+    Not for clinical use. Research prototype: every output needs independent checking by a
+    qualified clinician.
+  </div>
+
+  <main>
+    <aside id="legend" class="panel" aria-label="Legend" hidden>
+      <section id="findings-section">
+        <h2>Findings</h2>
+        <ul id="findings" class="legend-list"></ul>
+      </section>
+      <section id="regions-section">
+        <h2>Brain regions <button id="toggle-all" class="link">Hide all</button></h2>
+        <div id="region-groups"></div>
+      </section>
+      <section id="caveats-section" hidden>
+        <h2>Read before use</h2>
+        <ul id="caveats" class="caveats"></ul>
+      </section>
+    </aside>
+
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="tooltip" role="status" hidden></div>
+
+      <div id="dropzone">
+        <div class="welcome">
+          <svg class="welcome-mark"><use href="#i-brain"/></svg>
+          <h1>Open a patient case</h1>
+          <p class="lead">One case file holds a patient's own coloured 3D brain model and their scan.</p>
+
+          <ol class="steps" aria-label="How a case is made">
+            <li><svg><use href="#i-scan"/></svg><span><strong>Scan</strong>MRI or CT</span></li>
+            <li><svg><use href="#i-cog"/></svg><span><strong>Build case</strong>Corporea pipeline</span></li>
+            <li class="here"><svg><use href="#i-cube"/></svg><span><strong>Explore</strong>here, in 3D</span></li>
+          </ol>
+
+          <div id="drop-area" class="drop-area" tabindex="0" role="button" aria-label="Choose a case file">
+            <svg class="drop-icon"><use href="#i-upload"/></svg>
+            <p class="drop-title">Drop a case file here</p>
+            <p class="muted small">or</p>
+            <button id="choose-btn" class="primary">Choose file</button>
+            <p class="muted small">Corporea case files end in <code>.glb</code></p>
+          </div>
+
+          <div id="load-status" class="load-status" hidden>
+            <div class="load-row"><span id="load-name"></span><span id="load-pct"></span></div>
+            <div class="bar"><div id="load-bar"></div></div>
+            <p id="load-step" class="muted small"></p>
+          </div>
+          <div id="load-error" class="load-error" role="alert" hidden>
+            <svg><use href="#i-warn"/></svg><span id="load-error-text"></span>
+          </div>
+
+          <details class="howto">
+            <summary>How do I turn a scan into a case file?</summary>
+            <p>Run the pipeline on any MRI or CT (X-ray is not supported, it has no depth):</p>
+            <pre><code>python scripts/build_case.py my-scan.nii.gz --modality MR --work my-case --out my-case.glb</code></pre>
+            <p class="muted small">It removes the skull, finds the brain regions and writes the case file.
+              DICOM folders, NIfTI, NRRD and MHA are all accepted. See <code>pipeline/README.md</code>.</p>
+          </details>
+
+          <p class="privacy"><svg><use href="#i-lock"/></svg>Everything stays on this computer. Nothing is uploaded.</p>
+        </div>
+      </div>
+
+      <div id="controls" class="panel floating" hidden>
+        <div id="model-only" class="peel">
+          <div class="peel-head">
+            <label for="peel">Peel away layers</label>
+            <span id="peel-count" class="muted small"></span>
+          </div>
+          <input id="peel" type="range" min="0" max="1" step="0.01" value="0">
+          <div class="ends"><span>Outside</span><span>Core</span></div>
+          <p id="peel-caption" class="caption"></p>
+          <label id="xray-row" class="check-row" hidden>
+            <input id="xray" type="checkbox" checked> Show findings through the brain
+          </label>
+        </div>
+        <div class="divider"></div>
+        <div id="cut-title" class="controls-title">Cut the model</div>
+        <div id="sliders"></div>
+        <div id="scan-only" hidden>
+          <div class="control-row">
+            <label><input id="overlay-on" type="checkbox" checked> Colours on scan</label>
+            <input id="overlay" type="range" min="0" max="100" value="45" aria-label="Colour strength">
+          </div>
+          <div class="control-row">
+            <label><input id="findings-3d" type="checkbox" checked> Show findings in 3D</label>
+          </div>
+        </div>
+        <button id="reset" class="link">Reset view</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="disclaimer">
+    <div class="dialog-head">
+      <svg class="dialog-icon"><use href="#i-warn"/></svg>
+      <h2>Not for clinical use</h2>
+    </div>
+    <p id="disclaimer-text">
+      Corporea-Brain is a research prototype developed as an undergraduate final year project.
+      It has not been evaluated or approved by any regulatory authority and is not a medical
+      device. It does not provide a diagnosis. All measurements are automated estimates
+      carrying uncertainty, and all clinical correlates shown are literature-derived
+      hypotheses, not findings. Every output requires independent verification by a qualified
+      clinician. Do not use this software to make or support a decision about a patient's care.
+    </p>
+    <button id="ack" class="primary">I understand</button>
+  </dialog>
+
+  <dialog id="about">
+    <h2>About this case</h2>
+    <div id="about-body"></div>
+    <button id="about-close" class="primary">Close</button>
+  </dialog>
+
+  <input id="file" type="file" accept=".glb" hidden>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

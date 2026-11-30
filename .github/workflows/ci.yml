@@ -63,3 +63,8 @@ jobs:
 
       - name: organ manifest validator
         run: python scripts/validate_organs.py
+
+      # The case viewer's geometry (ADR-012): left/right letters, cut sides, slice pixels.
+      # Plain node:test, no packages to install.
+      - name: viewer geometry tests
+        run: node --test viewer/tests/*.test.mjs
