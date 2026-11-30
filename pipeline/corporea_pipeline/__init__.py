@@ -13,13 +13,18 @@ Specified by ``docs/06-IMAGING_PIPELINE.md``.
 __version__ = "0.1.0"
 
 __all__ = [
+    "case_export",
     "classify",
+    "findings",
+    "freesurfer",
+    "freesurfer_lut",
     "gltf",
     "ingest",
     "mesh",
     "orientation",
     "phantom",
     "phi",
+    "region_groups",
     "resample",
     "__version__",
 ]
