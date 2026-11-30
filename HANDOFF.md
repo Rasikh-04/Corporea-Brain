@@ -5,6 +5,19 @@ Overwrite it; do not append a history. History lives in git and in `docs/DECISIO
 
 ## Last updated
 
+2026-11-29 — **Step 1 started as route B, headless Python, on branch `pipe/step1-mesh-export`
+(uncommitted).** Built and tested: stage 0 ingest and sequence classification
+(`pipeline/corporea_pipeline/ingest.py`, `classify.py`, `scripts/ingest_scan.py`) and Step 1
+stage 5, label map to coloured GLB with the guide's p. 11 round-trip orientation assertion
+(`mesh.py`, `gltf.py`, `scripts/labels_to_glb.py`). 297 tests pass on Windows, Python 3.14; the
+two `test_seam_no_application_import` failures predate this work and come from a Unix-style
+`PYTHONPATH` in that test. **Decision: [ADR-011](docs/DECISIONS/ADR-011-step1-patient-native-model.md)**,
+the model is built in the patient's own space first; the supervisor is still to confirm that
+reading. Next: SynthStrip and SynthSeg on a sample MRI once FreeSurfer runs (needs WSL2 on the
+Windows machine), a SynthSeg colour table with names from SynthSeg's documentation, and the
+labelled set that measures classification accuracy. `.gitignore` now blocks mesh formats
+(`*.glb`, `*.stl` and others), except printable STLs under `hardware/`.
+
 2026-10-12 — **Demonstration material for the instructor meeting added under [`demo/`](demo/).**
 No decision changed and no application code was written. `demo/run-demo.sh` steps through
 eleven labelled stages (platform, ours, mock) against the built Slicer and three public Slicer
@@ -193,6 +206,7 @@ disk went from 33 GB to 36 GB.
 | ADR-003 | Application shell is a custom 3D Slicer app, Qt/C++/VTK | [ADR-003](docs/DECISIONS/ADR-003-application-shell.md) |
 | ADR-008 | Visual design is deferred behind a UI bundle seam | [ADR-008](docs/DECISIONS/ADR-008-ui-bundle-seam.md) |
 | ADR-009 | Web POC is retained only as an optional VR viewer, zero analysis logic | [ADR-009](docs/DECISIONS/ADR-009-web-poc-disposition.md) |
+| ADR-011 | Step 1 builds the 3D model in the patient's own space first (supervisor to confirm) | [ADR-011](docs/DECISIONS/ADR-011-step1-patient-native-model.md) |
 
 ## Decisions that are open and blocking
 

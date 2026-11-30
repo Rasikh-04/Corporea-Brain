@@ -219,6 +219,7 @@ Adopted unchanged.
 | [ADR-008](DECISIONS/ADR-008-ui-bundle-seam.md) | UI bundle seam, visual design deferred | Accepted |
 | [ADR-009](DECISIONS/ADR-009-web-poc-disposition.md) | Disposition of the web POC | Accepted |
 | [ADR-010](DECISIONS/ADR-010-slicer-pinned-revision.md) | Slicer superbuild pinned to v5.12.3 | Accepted |
+| [ADR-011](DECISIONS/ADR-011-step1-patient-native-model.md) | Step 1 builds the 3D model in the patient's own space first | Accepted, supervisor to confirm |
 
 ---
 
