@@ -220,6 +220,7 @@ Adopted unchanged.
 | [ADR-009](DECISIONS/ADR-009-web-poc-disposition.md) | Disposition of the web POC | Accepted |
 | [ADR-010](DECISIONS/ADR-010-slicer-pinned-revision.md) | Slicer superbuild pinned to v5.12.3 | Accepted |
 | [ADR-011](DECISIONS/ADR-011-step1-patient-native-model.md) | Step 1 builds the 3D model in the patient's own space first | Accepted, supervisor to confirm |
+| [ADR-012](DECISIONS/ADR-012-step1-case-viewer.md) | A thin offline case viewer for Step 1, fed by one exported case file | Proposed |
 
 ---
 

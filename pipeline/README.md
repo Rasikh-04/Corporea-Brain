@@ -17,6 +17,11 @@ defined by [`docs/15-BUILD_AND_ENVIRONMENT.md`](../docs/15-BUILD_AND_ENVIRONMENT
 | `corporea_pipeline/resample.py` | Stage 3, reorientation and resampling. |
 | `corporea_pipeline/mesh.py` | Step 1 stage 5: label map to coloured surfaces, with provenance. |
 | `corporea_pipeline/gltf.py` | Minimal GLB writer and reader, and the RAS to glTF frame. |
+| `corporea_pipeline/case_export.py` | Step 1: one case file for the viewer (surfaces, display volume, legend). |
+| `corporea_pipeline/freesurfer.py` | Runs SynthStrip and SynthSeg, natively or through WSL. |
+| `corporea_pipeline/freesurfer_lut.py` | Reads FreeSurfer's colour table (names and colours of SynthSeg labels). |
+| `corporea_pipeline/findings.py` | What each dataset's lesion-mask values mean, with sources. |
+| `corporea_pipeline/region_groups.py` | Legend groups for SynthSeg structures, from the MeSH anatomy tree. |
 | `tests/` | Unit tests. Fast, headless, no Slicer import, no data files. |
 
 ## The environment
@@ -78,10 +83,37 @@ dropped. Thresholds are provisional until a labelled evaluation set exists.
 python scripts/ingest_scan.py path/to/dicom-folder [--set-sequence 1=T1] [--out build/case]
 ```
 
-Not built yet, in order: the labelled set that measures classification accuracy, PET SUV,
-gantry-tilt correction, skull strip before any exportable mesh, SynthSeg regions, the lesion
-segmenter, PET overlay, and surface smoothing and decimation (VTK, not yet in the commit
-gate). SynthSeg and SynthStrip ship with FreeSurfer, which needs Linux, macOS, WSL2 or Docker.
+Built: **Step 1 end to end** (`case_export.py`, `freesurfer.py`, `scripts/build_case.py`), on
+branch `pipe/step1-case-viewer`. Any MRI or CT goes through ingest, then SynthStrip, a crop
+to the brain mask, SynthSeg `--robust` (`--ct` for CT), and then one case file for the viewer
+in [`viewer/`](../viewer/README.md) ([ADR-012](../docs/DECISIONS/ADR-012-step1-case-viewer.md)).
+Region names and colours are read from the installed FreeSurfer's `FreeSurferColorLUT.txt`.
+A dataset's expert lesion outline can be added as a finding, named from `findings.py` with
+its source. Volumes and separate-area counts are computed here, on the source grid, never in
+the viewer. So are the display aids:
+- the onion-peel layers, from the patient's own segmentation;
+- the legend groups, from MeSH;
+- Taubin-smoothed surfaces;
+- per-vertex crease shading, written as glTF `COLOR_0`. The phantom case is asserted left/right on both the meshes and the scan volume.
+
+```bash
+python scripts/build_case.py --phantom
+python scripts/build_case.py build/ingest/mr-head/series-1.nii.gz --modality MR \
+    --work build/case-mrhead --out build/case-mrhead.glb
+python scripts/view_case.py build/case-mrhead.glb
+```
+
+FreeSurfer setup on Windows: WSL2 with Ubuntu 22.04, FreeSurfer 8.2.0 from its `.deb`, the
+licence at `~/.freesurfer/license.txt`, and at least 12 GB for WSL in `%USERPROFILE%\.wslconfig`.
+SynthSeg robust on an uncropped head failed out of memory at 11 GB, which is why the crop is
+built in. Cases from restricted datasets are patient-derived: the script refuses to write them
+inside the repository or a OneDrive folder.
+
+Not built yet, in order: the labelled set that measures classification accuracy, the lesion
+segmenter (until then a finding is a dataset's own outline, and the case says so), BraTS label
+names (NEEDS_SOURCE), PET SUV and overlay, gantry-tilt correction, and VTK smoothing and
+decimation (display surfaces use a Gaussian on the mask and a 2-voxel step for large
+structures instead).
 
 ## Running the tests
 

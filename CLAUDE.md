@@ -52,6 +52,7 @@ pipeline/    preprocessing, segmentation, batch jobs   (see docs/06)
 eval/        harness, metrics, results tables          (see docs/10)
 bench/       NFR benchmark, inherited from BrainTwin_Native (see docs/11)
 ui/          UI bundles: tokens, stylesheet, layouts   (see docs/09)
+viewer/      thin offline case viewer, computes nothing (see ADR-012)
 hardware/    STLs, PLUS configs, marker sheets         (R5 only)
 scripts/     dataset downloaders — never the data
 docs/        everything above, specified

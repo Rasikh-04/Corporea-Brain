@@ -21,6 +21,8 @@ register below is a living table; an empty cell is a risk.
 | dcm2niix | BSD-style | Attribution | Yes |
 | nibabel, pydicom, SimpleITK, numpy, scipy, pandas, matplotlib | BSD-style or Apache-2.0 | Attribution | Yes |
 | PyYAML | MIT | Attribution | Yes. Reads the organ manifests in `organs/`. |
+| three.js 0.185.1 | MIT | Attribution; licence kept at `viewer/vendor/three/LICENSE` | Yes. Vendored for the Step 1 case viewer (ADR-012). |
+| FreeSurfer 8.2.0 (SynthStrip, `FreeSurferColorLUT.txt`) | FreeSurfer licence | Licence file per user; not redistributed | Run locally, never vendored. The LUT is read at run time and pinned by SHA-256. **Verify before release** |
 
 **Model weights are the trap.** A permissively-licensed framework frequently ships weights
 under a research-use-only or non-commercial term. The framework licence is not the weight

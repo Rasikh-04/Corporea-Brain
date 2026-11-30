@@ -5,6 +5,25 @@ Overwrite it; do not append a history. History lives in git and in `docs/DECISIO
 
 ## Last updated
 
+The long-form explanation of the November Step 1 work, written for an AI assistant joining
+cold, is [`AI_CONTEXT.md`](AI_CONTEXT.md).
+
+2026-11-30 — **Step 1 runs end to end, with a case viewer, on branch `pipe/step1-case-viewer`**
+(stacked on `pipe/step1-mesh-export`; both uncommitted until a git identity is set on the
+Windows machine). FreeSurfer 8.2.0 runs in WSL2 there. `scripts/build_case.py` does ingest,
+SynthStrip, a crop to the brain mask, SynthSeg robust and `case_export.build_case`, giving one
+GLB per patient, which `scripts/view_case.py` opens in the offline viewer under `viewer/`. The
+viewer has a 3D model mode and a scan mode with the patient's own image on three slices. After the team lead's review the 3D model has: solid surfaces (see-through ones popped in and out while rotating); a layer-by-layer peel computed from the segmentation; findings drawn faintly through the anatomy; a legend grouped by the MeSH anatomy tree (`region_groups.py`); crease shading; three cut sliders with solid coloured cut faces; and a redesigned open-a-case screen. **Proposed decision:
+[ADR-012](docs/DECISIONS/ADR-012-step1-case-viewer.md)**, a thin static viewer under ADR-009's
+boundary. Measured: the public MRHead sample takes 1 min 53 s and gives 39 MB; one CT-ICH
+case with a haemorrhage outline takes 74 s, is written outside the repo, and was checked by
+counts only. **Correction:** the CT-ICH outline value is 255, not 254 as the first survey
+said; the masks read back as 254.99999994 and that survey truncated. BraTS label names stay
+NEEDS_SOURCE because the 2024 paper does not map integers to sub-regions. 317 tests and 7
+viewer tests pass; the two `test_seam_no_application_import` failures are unchanged. Next: the
+supervisor sees the viewer; build the evaluation harness numbers (Dice) on BraTS before any
+segmenter (rule 7); ATLAS once its key arrives.
+
 2026-11-29 — **Step 1 started as route B, headless Python, on branch `pipe/step1-mesh-export`
 (uncommitted).** Built and tested: stage 0 ingest and sequence classification
 (`pipeline/corporea_pipeline/ingest.py`, `classify.py`, `scripts/ingest_scan.py`) and Step 1
@@ -207,6 +226,7 @@ disk went from 33 GB to 36 GB.
 | ADR-008 | Visual design is deferred behind a UI bundle seam | [ADR-008](docs/DECISIONS/ADR-008-ui-bundle-seam.md) |
 | ADR-009 | Web POC is retained only as an optional VR viewer, zero analysis logic | [ADR-009](docs/DECISIONS/ADR-009-web-poc-disposition.md) |
 | ADR-011 | Step 1 builds the 3D model in the patient's own space first (supervisor to confirm) | [ADR-011](docs/DECISIONS/ADR-011-step1-patient-native-model.md) |
+| ADR-012 | A thin offline case viewer for Step 1, fed by one exported case file (proposed) | [ADR-012](docs/DECISIONS/ADR-012-step1-case-viewer.md) |
 
 ## Decisions that are open and blocking
 
