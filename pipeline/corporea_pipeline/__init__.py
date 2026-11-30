@@ -12,4 +12,14 @@ Specified by ``docs/06-IMAGING_PIPELINE.md``.
 # output changes, which is a judgement, not something a commit count can decide.
 __version__ = "0.1.0"
 
-__all__ = ["orientation", "phantom", "phi", "resample", "__version__"]
+__all__ = [
+    "classify",
+    "gltf",
+    "ingest",
+    "mesh",
+    "orientation",
+    "phantom",
+    "phi",
+    "resample",
+    "__version__",
+]
