@@ -198,7 +198,9 @@ polygon offset so near-coincident surfaces do not flicker.
 
 ## Data on the machine (never in git)
 
-Everything lives under `C:\Users\<user>\fyp-data\`, outside OneDrive. The agreed handling:
+Everything lives under `E:\fyp-data\` on the development laptop, an internal drive outside
+OneDrive (moved there from the user profile on 2026-12-01; WSL sees it as `/mnt/e`). The
+agreed handling:
 run code locally and report **aggregates only**; do not view or print images or per-patient
 tables (the CT-ICH licence's no-sharing clause). Screenshots were taken only of the public
 MRHead sample and the phantom.
@@ -207,7 +209,7 @@ MRHead sample and the phantom.
 |---|---|---|
 | PhysioNet CT-ICH 1.3.1 | Complete, 75 scans and 75 masks, structure verified | 512x512, 31 to 58 slices, 0.31 to 0.49 mm in plane, **5 mm slices**, LAS. 36 masks contain bleed (0.13 to 115 mL, median 6.5) |
 | BraTS 2024 GLI additional training | Unpacked to `fyp-data/brats/additional` | 271 cases from 118 patients, all 182x218x182 at 1 mm (**already in template space**, likely skull stripped), labels 1 to 4. Split by patient, never by case |
-| BraTS 2024 GLI main training | Zip verified, not unpacked (37 GB) | 1,350 cases, 613 patients |
+| BraTS 2024 GLI main training | Unpacked to `fyp-data/brats/training/training_data1_v2` (2026-12-01) | 1,350 cases from 613 patients, all read cleanly; same grid and labels as the additional set; label 2 in every case. **No patient appears in both BraTS sets** (731 patients in total) |
 | ATLAS R3.0 | Encrypted tarball intact (8.2 GB) | Waiting on the emailed per-person key |
 
 ## Measured results
